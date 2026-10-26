@@ -146,6 +146,22 @@ By default, the `release` variant is published. To publish the `debug` variant i
 Using the `debug` variant has the advantage of including additional logging information. For example,
 the `ai-logic/firebase-ai` SDK logs the request/response information when the debug variant is used.
 
+## Gradle Plugins (`plugins/` Directory)
+
+All custom build, release, CI, and documentation logic lives in the `plugins/` composite build. Its
+internals (registered plugins, the `firebaseLibrary` DSL, the publishing pipeline, and Dackka
+reference documentation generation) are documented in `plugins/AGENTS.md`. Read that file before
+modifying anything under `plugins/`, or when debugging failures in publishing, release, `kotlindoc`,
+or Metalava tasks.
+
+The following pitfalls apply when editing the build file of any module:
+
+- Pure Java/Kotlin modules using `firebase-java-library` must set
+  `firebaseLibrary { publishJavadoc = false }`. `DackkaPlugin` assumes an Android library, so
+  configuring `generateDackkaDocumentation` or running `kotlindoc` fails otherwise.
+- `./gradlew :<project>:check` runs the Metalava `docStubs` task, so invalid Javadoc/KDoc syntax or
+  missing classpath references in doc comments fail `check`.
+
 ## Development Conventions
 
 ### Code Formatting
@@ -219,7 +235,16 @@ When reviewing code or preparing changes for review, ensure the following requir
   codebase change.
 
 * Add hyperlinks to relevant Firebase documentation, when possible.
-  These links can be for narrative guides or reference docs.
+  These links can be for narrative guides or reference docs. Only link to
+  documentation that directly and accurately applies to the specific feature,
+  API, or execution mode being described (for example, do not link to
+  cloud-model documentation when describing an on-device feature). If no
+  specific documentation exists for the exact feature, omit the link rather than
+  linking to a tangentially related page that could confuse developers.
+
+* Do not duplicate entries that were already included in a previous release
+  (such as a prior patch or hotfix release). Ensure that only new changes for
+  the current release are listed.
 
 #### **Structure and syntax**
 
@@ -234,8 +259,14 @@ When reviewing code or preparing changes for review, ensure the following requir
   * \[unchanged\]
 * For breaking changes, add **Breaking change:** at the beginning of the entry.
 * Start each entry with a past-tense verb.  For example, "Fixed", "Added", "Updated", "Replaced", "Increased", "Set", etc.
-* End each sentence with a period.
-* Add the relevant PR \# or Issue \# to the end of each entry, after the period.
+* End every entry and sentence with a period, including short phrases (for
+  example, `Internal improvements.`).
+* Add the relevant PR \# or Issue \# to the end of each entry, after the period
+  (for example, `Fixed a crash. (#1234)`).
+* Wrap lines at 80 characters maximum, using a 2-space indent for continuation
+  lines. When writing `CHANGELOG.md` entries, keep the first line to at most 78
+  characters so that it remains within 80 characters when `- [<tag>]` is
+  converted to `* {{<tag>}}` in generated release notes.
 * For Firebase product brand names, use the appropriate standard names.
   * For an entry that's for the product's own library, use the "short" form of the name (e.g., Crashlytics, instead of Firebase Crashlytics).
     * For an entry that's for another product's library, use the "long" form of the name (e.g., Firebase Crashlytics, instead of Crashlytics).
